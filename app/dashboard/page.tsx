@@ -9,8 +9,9 @@ import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
 
 async function getDashboardData() {
-  const session = await getServerSession(authOptions)
-  if (!session?.user?.id) return null
+  // TEMPORARILY DISABLED FOR TESTING - Allow data fetching without session
+  // const session = await getServerSession(authOptions)
+  // if (!session?.user?.id) return null
 
   const [upcomingEvents, opportunities, perks] = await Promise.all([
     prisma.event.findMany({
@@ -34,19 +35,25 @@ async function getDashboardData() {
 }
 
 export default async function DashboardPage() {
+  // TEMPORARILY DISABLED FOR TESTING - BYPASSING AUTH
   const session = await getServerSession(authOptions)
-  if (!session) {
-    redirect('/auth/signin')
+  // if (!session) {
+  //   redirect('/auth/signin')
+  // }
+
+  // For testing: fetch user if session exists, otherwise continue without user
+  let user = null
+  if (session?.user?.id) {
+    user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      include: { profile: true },
+    })
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    include: { profile: true },
-  })
-
-  if (!user?.profile) {
-    redirect('/profile/setup')
-  }
+  // TEMPORARILY DISABLED FOR TESTING
+  // if (!user?.profile) {
+  //   redirect('/profile/setup')
+  // }
 
   const data = await getDashboardData()
 
@@ -55,7 +62,7 @@ export default async function DashboardPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-heading font-bold text-text-base mb-2">
-            Welcome back, {user.name || user.email}
+            {user ? `Welcome back, ${user.name || user.email}` : 'Welcome (Testing Mode - No Auth)'}
           </h1>
           <p className="text-gray-600">Discover opportunities and connect with members</p>
         </div>
